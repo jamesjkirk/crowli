@@ -1,0 +1,20 @@
+# Personal data: never commit
+private/
+Job Search Agent - Build Spec v2.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build output and tooling
+node_modules/
+.next/
+.vercel/
+coverage/
+*.log
+.DS_Store
+.claude/settings.local.json
+
+*.tsbuildinfo
+next-env.d.ts
