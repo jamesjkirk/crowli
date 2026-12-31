@@ -70,8 +70,8 @@
             },
             {
               "id": "d5d9bffc-6d51-416b-aa8d-1f7b98cf05c3",
-              "name": "link",
-              "value": "={{ ($json.text || '').match(/https:\\/\\/www\\.linkedin\\.com\\/comm\\/jobs\\/view\\/\\d+/)?.[0] || null }}",
+              "name": "body",
+              "value": "={{ $json.text }}",
               "type": "string"
             }
           ]
@@ -86,6 +86,19 @@
       ],
       "id": "9516bd4c-ff01-4ff6-80b5-391b63ece88a",
       "name": "Extract Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns each alert email into one row per job listed in it.\nconst VIEW = /View job:\\s*https:\\/\\/www\\.linkedin\\.com\\/(?:comm\\/)?jobs\\/view\\/(\\d+)/;\nconst EXTRA = /^(\\d+\\+? (connections?|school alum(ni)?|company alum(ni)?)|this company is actively hiring|actively recruiting|apply with .*|easy apply|promoted|fast growing)$/i;\n\n// Title, company and location are the last three lines of the last full paragraph.\nfunction describe(lines) {\n  const paragraphs = lines.join('\\n').split(/\\n\\s*\\n/)\n    .map((p) => p.split('\\n').map((l) => l.trim()).filter((l) => l && !EXTRA.test(l)));\n  const found = paragraphs.reverse().find((p) => p.length >= 3);\n  const [title, company, location] = found ? found.slice(-3) : [null, null, null];\n  return { title, company, location };\n}\n\nconst rows = [];\nfor (const item of $input.all()) {\n  const { body, ...email } = item.json;\n  const jobs = new Map();\n  let block = [];\n  for (const line of String(body || '').split(/\\r?\\n/)) {\n    const match = line.match(VIEW);\n    if (match) {\n      if (!jobs.has(match[1])) jobs.set(match[1], describe(block));\n      block = [];\n    } else if (/^-{5,}/.test(line.trim())) {\n      block = [];\n    } else {\n      block.push(line);\n    }\n  }\n  const found = [...jobs].map(([id, details]) => ({\n    job_id: id, ...details, link: `https://www.linkedin.com/jobs/view/${id}/`,\n  }));\n  // Keep a record of an email even when no job could be read from it.\n  if (found.length === 0) found.push({ job_id: null, title: null, company: null, location: null, link: null });\n  for (const job of found) rows.push({ json: { ...email, ...job } });\n}\nreturn rows;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "5b0e9f3c-2a4d-4c8e-9f1a-7d6b3e2c1a90",
+      "name": "One row per job"
     },
     {
       "parameters": {
@@ -196,6 +209,46 @@
               "type": "dateTime",
               "canBeUsedToMatch": true,
               "removed": false
+            },
+            {
+              "id": "job_id",
+              "displayName": "job_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
             }
           ],
           "attemptToConvertTypes": false,
@@ -208,7 +261,7 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
       "position": [
-        448,
+        672,
         0
       ],
       "id": "86c4798a-581a-4ac5-827f-46bfc51c7eff",
@@ -236,6 +289,17 @@
       ]
     },
     "Extract Fields": {
+      "main": [
+        [
+          {
+            "node": "One row per job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row per job": {
       "main": [
         [
           {

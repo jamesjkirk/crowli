@@ -1,6 +1,6 @@
 # n8n workflows
 
-- `job-alerts-to-supabase.json`: saves labelled Gmail job alerts to `public.job_alerts`.
+- `job-alerts-to-supabase.json`: saves each job in labelled LinkedIn alert emails to `public.job_alerts`, once per job.
 - `job-alerts-error-handler.json`: emails an alert when the workflow above fails.
 - [Test-to-live note](test-to-live.md)
 
